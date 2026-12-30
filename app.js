@@ -11,7 +11,7 @@ const raw={};NAMES.forEach(n=>raw[n]=new Map());
 const dl=true,ROLES_OK=["accountant","management","reception"];
 let sb=null,session=null,profile=null,profs=null,started=false,state="loading",saveErr="",ver=0,role="loading";
 const ROLE_NAME={accountant:"المحاسب",management:"الإدارة",reception:"الاستقبال",viewer:"عرض فقط",loading:""};
-const ROLE_VIEWS={reception:["today","kids","sessions"]},WRITES={reception:["kids","sessions"],management:["staff","staffprices","kidprices"]};
+const ROLE_VIEWS={reception:["today","kids","sessions","guide"]},WRITES={reception:["kids","sessions"],management:["staff","staffprices","kidprices"]};
 const LIM={reception:{kids:[0,1,2,3,9],sessions:[0,1,2,3,4,8]}};
 const full=()=>role==="accountant";
 const seesAll=()=>role==="accountant"||role==="management";
@@ -179,7 +179,7 @@ function edit(n,r,pre){const E=ENT[n];
 const canEdit=()=>state==="local"||(state==="ready"&&full());
 const canAdd=n=>(state==="local"||state==="ready")&&can(n,"add");
 const cell=v=>v&&typeof v==="object"&&!(v instanceof Node)?h("span",{class:v.c},v.t):v;
-const tbl=(heads,rows,foot)=>h("div",{class:"wrap"},h("table",{},h("thead",{},h("tr",{},heads.map(x=>h("th",{},x)))),h("tbody",{},rows.map(r=>h("tr",{},r.map(c=>h("td",{},cell(c)))))),foot&&h("tfoot",{},h("tr",{},foot.map(c=>h("td",{},cell(c)))))));
+const tbl=(heads,rows,foot)=>h("div",{class:"wrap"},h("table",{},h("thead",{},h("tr",{},["#",...heads].map(x=>h("th",{},x)))),h("tbody",{},rows.map((r,i)=>h("tr",{},[i+1,...r].map(c=>h("td",{},cell(c)))))),foot&&h("tfoot",{},h("tr",{},["",...foot].map(c=>h("td",{},cell(c)))))));
 const stat=(l,v,c)=>h("div",{class:"stat"},h("span",{},l),h("b",{class:c||""},v));
 const pick=(id,type,val,label,set)=>h("input",{id,type,value:val,"aria-label":label,onchange:e=>{if(e.target.value){set(e.target.value);render()}}});
 function exportFile(filename,text){const a=h("a",{href:URL.createObjectURL(new Blob([text],{type:"text/plain;charset=utf-8"})),download:filename});document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000)}
@@ -196,7 +196,7 @@ function listView(n){const E=ENT[n],COLS=colsFor(n),ed=can(n,"edit");
   fill();
   return[h("div",{class:"bar"},h("h2",{},E.title),can(n,"add")&&h("button",{disabled:!canAdd(n),onclick:()=>edit(n)},"إضافة "+E.one),h("span",{class:"sp"}),
     h("input",{id:"search",type:"search",placeholder:"بحث بالاسم في كل السجلات",value:query,oninput:e=>{query=e.target.value;fill()}}),E.month&&pick("pick-month","month",month,"الشهر",v=>month=v),
-    dl&&seesAll()&&h("button",{class:"ghost",onclick:()=>exportFile(n+".csv",csv([COLS.map(c=>c[0]),...list().map(r=>COLS.map(([,g])=>txt(g(r))))]))},"تنزيل الجدول")),n==="sessions"&&seesAll()&&warnMissing(),holder];
+    dl&&seesAll()&&h("button",{class:"ghost",onclick:()=>exportFile(n+".csv",csv([["#",...COLS.map(c=>c[0])],...list().map((r,i)=>[i+1,...COLS.map(([,g])=>txt(g(r)))])]))},"تنزيل الجدول")),n==="sessions"&&seesAll()&&warnMissing(),holder];
 }
 function rangeBar(title){return h("div",{class:"bar"},h("h2",{},title),h("span",{class:"mut"},"من"),pick("from","date",from,"من تاريخ",v=>from=v),h("span",{class:"mut"},"إلى"),pick("to","date",to,"إلى تاريخ",v=>to=v))}
 function summaryBody(from,to){
@@ -262,7 +262,7 @@ function backup(){
      dl?h("button",{onclick:()=>exportFile(`backup-${today()}.json`,JSON.stringify(Object.fromEntries(NAMES.map(n=>[n,all(n)]))))},"تنزيل النسخة"):h("p",{},"التنزيل غير متاح في هذا العرض.")),
     h("div",{class:"box"},h("h3",{},"استعادة من نسخة"),h("p",{class:"mut"},"السجلات الموجودة في الملف تُضاف أو تحل محل السجلات التي لها نفس الرقم."),file,h("p",{},restoreMsg)),...(typeof excelCards==="function"?excelCards():[])];
 }
-const VIEWS=[["dashboard","الملخص"],["today","جلسات اليوم"],["treasury","الخزينة"],["reports","التقارير"],["search","بحث شامل"],["kids","الأطفال"],["kidprices","أسعار الأطفال"],["receipts","التحصيل"],["sessions","الجلسات"],["expenses","المصروفات"],["staff","الأخصائيين"],["staffprices","أسعار الأخصائيين"],["ledger","دفعات الأخصائيين"],["sadv","سلف الأخصائيين"],["emps","الموظفين"],["epay","رواتب الموظفين"],["eadv","سلف الموظفين"],["xfer","تحويلات الخزائن"],["tre","إدارة الخزائن"],["backup","إكسل والنسخ الاحتياطي"],["users","المستخدمون"]];
+const VIEWS=[["dashboard","الملخص"],["today","جلسات اليوم"],["treasury","الخزينة"],["reports","التقارير"],["search","بحث شامل"],["kids","الأطفال"],["kidprices","أسعار الأطفال"],["receipts","التحصيل"],["sessions","الجلسات"],["expenses","المصروفات"],["staff","الأخصائيين"],["staffprices","أسعار الأخصائيين"],["ledger","دفعات الأخصائيين"],["sadv","سلف الأخصائيين"],["emps","الموظفين"],["epay","رواتب الموظفين"],["eadv","سلف الموظفين"],["xfer","تحويلات الخزائن"],["tre","إدارة الخزائن"],["backup","إكسل والنسخ الاحتياطي"],["users","المستخدمون"],["guide","دليل الاستخدام"]];
 const EXTRA={};
 const myViews=()=>role==="viewer"?[]:ROLE_VIEWS[role]?VIEWS.filter(x=>ROLE_VIEWS[role].includes(x[0])):role==="management"?VIEWS.filter(x=>!["backup","users"].includes(x[0])):VIEWS;
 const view=()=>{const v=location.hash.slice(1),a=myViews();return a.some(x=>x[0]===v)?v:(a[0]?.[0]||"none")};
